@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { preprocessCSV, readFileText, parseCSVText } from '../engine/preprocessing.js'
-import { runAnalysisPipeline } from '../engine/pipeline.js'
+import { runJob } from '../workers/client.js'
 import { classifyByProportions, computeDensityScore } from '../engine/prediction.js'
-import { trainFertilityAxis, projectOnAxis, summarizeScoresByMouse, coEmbed } from '../engine/crossSpecies.js'
+import { trainFertilityAxis, projectOnAxis, summarizeScoresByMouse } from '../engine/crossSpecies.js'
 import { useDB } from './useDB.js'
 
 export function useEngine() {
@@ -11,7 +11,7 @@ export function useEngine() {
 
   const uploadAndPreprocess = useCallback(async (file, meta) => {
     const text = await readFileText(file)
-    const { data, totalSperm, motileSperm, error } = preprocessCSV(text, meta)
+    const { totalSperm, motileSperm, error } = preprocessCSV(text, meta)
     if (error) throw new Error(error)
     return db.uploadDataset({
       name: meta.name || file.name.replace('.csv', ''),
@@ -85,8 +85,8 @@ export function useEngine() {
       setProgress({ status: 'error', message: error })
       throw new Error(error)
     }
-    const result = runAnalysisPipeline(data, ({ step, message }) => {
-      setProgress({ status: 'running', message })
+    const result = await runJob('pipeline', [data], {
+      onProgress: ({ message }) => setProgress({ status: 'running', message }),
     })
     if (result.error) {
       setProgress({ status: 'error', message: result.error })
@@ -203,7 +203,7 @@ export function useEngine() {
       const rows = await loadCellRows(spec.datasetIds)
       if (rows.length > 0) sources.push({ rows, label: spec.label })
     }
-    return coEmbed(sources, params, opts)
+    return runJob('coEmbed', [sources, params, opts])
   }, [loadCellRows])
 
   return {

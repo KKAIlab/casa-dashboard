@@ -7,6 +7,7 @@ import DataManagement from './pages/DataManagement'
 import { useDB } from './hooks/useDB'
 import { useEngine } from './hooks/useEngine'
 
+const Explorer = lazy(() => import('./pages/Explorer'))
 const Analysis = lazy(() => import('./pages/Analysis'))
 const Prediction = lazy(() => import('./pages/Prediction'))
 const CrossSpecies = lazy(() => import('./pages/CrossSpecies'))
@@ -66,7 +67,8 @@ export default function App() {
         <HashRouter>
           <Routes>
             <Route element={<Layout />}>
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/" element={<Suspense fallback={<Loading />}><Explorer /></Suspense>} />
+              <Route path="/overview" element={<Dashboard />} />
               <Route path="/data" element={<DataManagement />} />
               <Route path="/analysis" element={<Suspense fallback={<Loading />}><Analysis /></Suspense>} />
               <Route path="/cross-species" element={<Suspense fallback={<Loading />}><CrossSpecies /></Suspense>} />

@@ -6,7 +6,11 @@ A browser-based interactive dashboard for Computer-Assisted Sperm Analysis (CASA
 
 **[Open Dashboard](https://kkailab.github.io/casa-dashboard/)**
 
-![CASA Dashboard — t-SNE motility landscape with K-Means clusters and per-cluster proportions](docs/screenshots/hero-analysis.png)
+![Motility Explorer: tracked human sperm over the microscope recording, with the selected cell's paths and velocities](docs/screenshots/motility-explorer.png)
+
+<sub>Motility Explorer on a public human recording: VISEM-Tracking video 11 (Thambawita et al., *Scientific Data* 2023), CC BY 4.0.</sub>
+
+![Cluster Analysis: t-SNE motility landscape with K-Means clusters and per-cluster proportions](docs/screenshots/hero-analysis.png)
 
 <sub>The Analysis view: each dot is one sperm cell, positioned by its movement profile via t-SNE and colored by cluster. (Rendered from the built-in sample dataset — no real data required to try it.)</sub>
 
@@ -18,6 +22,8 @@ This tool takes CASA (Computer-Assisted Sperm Analysis) data and creates an inte
 
 ### What you can do
 
+- **Explore** an animated human recording: click a sperm to see how VCL, VAP and VSL follow from its path, box-select a subpopulation, move the motility cutoffs
+- **Analyse your own videos** (AVI, MP4, MOV, MKV, TIFF), many at a time, without uploading them
 - **Upload** your CASA CSV files (directly from the CASA software, Japanese or English)
 - **Visualize** t-SNE motility landscapes with automatic clustering
 - **Classify** cells by WHO 5th-ed. motility categories (PR / NP / IM) and Mortimer hyperactivation criteria
@@ -34,13 +40,14 @@ This tool takes CASA (Computer-Assisted Sperm Analysis) data and creates an inte
 
 Go to **[https://kkailab.github.io/casa-dashboard/](https://kkailab.github.io/casa-dashboard/)**
 
-You'll see a sidebar with 5 pages:
+You'll see a sidebar with 6 pages:
 
 ![Dashboard overview showing dataset counts, total sperm cells, genotypes, and recent datasets](docs/screenshots/dashboard.png)
 
-- **Dashboard** — overview of your uploaded datasets
+- **Motility Explorer** — video tracking, demo and your own files
+- **Datasets Overview** — summary of your uploaded datasets
 - **Data Management** — upload and manage CSV files
-- **Analysis** — run t-SNE and view results
+- **Cluster Analysis** — run t-SNE and view results
 - **Cross-Species** — train a human fertility axis, project mouse data onto it, co-embed both species
 - **Prediction** — compare against reference populations
 
@@ -100,6 +107,32 @@ Click **Prediction** in the sidebar.
 3. Choose a prediction model:
    - **Model A**: Compares cluster proportions to reference groups
    - **Model B**: Measures density similarity in t-SNE space
+
+---
+
+## Video analysis
+
+Open **Motility Explorer → Your videos**, enter the pixel size (camera pixel ÷ total magnification, in µm/px) and choose one or more files. For a large batch, or to keep a record of settings, run the same engine from a terminal (needs Node 18+ and ffmpeg):
+
+```bash
+node scripts/analyze_videos.mjs ./videos ./results --um-per-px 0.5 --tracks
+```
+
+This writes `<video>_cells.csv` (load with *Upload Raw CASA CSV*), `summary.csv`, and with `--tracks` a JSON that the Motility Explorer can animate without the footage.
+
+**Method.** Heads are found per frame as head-sized blobs after a band-pass filter, linked between frames against a constant-velocity prediction (gaps up to 2 frames), and tracks under 0.5 s are dropped. VCL is the point-to-point path, VSL the first-to-last distance, VAP the moving-average path (window ≈ 1/6 s), ALH twice the mean peak deviation from the average path, BCF the crossings of it per second. A track is immotile when its RMS spread within 1 s is under 0.6 µm; its velocities are set to 0. Class percentages are weighted by time in view.
+
+**Checked against expert annotations.** Head detection on three VISEM-Tracking videos (first 10 s, default settings, match = detected centre within the annotated box size, cells within 15 px of the edge not penalised):
+
+| Video | Precision | Recall | F1 |
+|---|---|---|---|
+| 11 | 0.74 | 0.89 | 0.81 |
+| 60 | 0.93 | 0.87 | 0.90 |
+| 82 | 0.87 | 0.91 | 0.89 |
+
+The contrast default was chosen on these same videos, so expect somewhat lower scores on new recordings.
+
+**Limits.** Velocities have only been verified on synthetic clips, not against a commercial CASA system. Every velocity scales with the pixel size you enter. Motility % depends on the immotile cutoff when many cells twitch in place (video 60: 62% at 0.6 µm, at most 50% at 1.5 µm). Bright debris of head size counts as immotile cells. An immotile cell can briefly swap identity with one swimming over it. Research use only, not for diagnosis.
 
 ---
 
@@ -258,6 +291,7 @@ npm run build        # production build to dist/
 frontend/
 ├── src/
 │   ├── engine/          # Analysis engine (pure JS, no dependencies on React)
+│   │   ├── video/           # Decode, detect, track, kinematics
 │   │   ├── config.js        # Fixed CASA parameters + WHO/Mortimer cutoffs
 │   │   ├── preprocessing.js # CSV parsing, column mapping, motile filtering
 │   │   ├── tsne.js          # t-SNE implementation
@@ -270,7 +304,8 @@ frontend/
 │   │   └── pipeline.js      # Orchestrates the full analysis
 │   ├── db/              # IndexedDB storage layer (idb)
 │   ├── hooks/           # React hooks (useDB, useEngine)
-│   ├── pages/           # Dashboard, DataManagement, Analysis, CrossSpecies, Prediction
+│   ├── workers/         # Runs tracking and t-SNE off the main thread
+│   ├── pages/           # Explorer, Dashboard, DataManagement, Analysis, CrossSpecies, Prediction
 │   └── components/      # Charts (Plotly), FileUploader, DataTable, GroupComparisonPanel, StatsSummaryTable
 ├── public/
 │   └── sample_processed.csv  # Synthetic WT vs KO dataset for trying the UI
@@ -282,6 +317,7 @@ frontend/
 
 - **UI**: React 19, Vite 8, Tailwind CSS 4, React Router (HashRouter)
 - **Charts**: Plotly.js via react-plotly.js
+- **Video decoding**: ffmpeg.wasm (`@ffmpeg/core`, GPL-2.0-or-later, loaded only when you open a video)
 - **CSV**: PapaParse
 - **Statistics**: jStat
 - **Storage**: IndexedDB via idb
@@ -291,8 +327,7 @@ frontend/
 
 ```bash
 cd frontend && npm test
-# 54 tests across 12 test files
-# Covers: config, preprocessing, clustering, t-SNE, statistics, motility classification,
+# Covers: video detection/tracking/kinematics, config, preprocessing, clustering, t-SNE, statistics, motility classification,
 #         CSV exporter, group comparison, cross-species axis + co-embed, prediction,
 #         full pipeline, IndexedDB
 ```

@@ -239,7 +239,8 @@ export function runTsne(features, onProgress) {
   let bestKL = Infinity
 
   perplexities.forEach((perplexity, idx) => {
-    const { embedding, kl } = tsneRun(scaled, perplexity, CONFIG.RANDOM_STATE, maxIter)
+    // The default step of 200 makes embeddings of a few dozen points diverge.
+    const { embedding, kl } = tsneRun(scaled, perplexity, CONFIG.RANDOM_STATE, maxIter, n < 100 ? 10 : 200)
 
     if (kl < bestKL) {
       bestKL = kl

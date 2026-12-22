@@ -98,7 +98,7 @@ export default function Analysis() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap gap-3 justify-between items-center">
         <h2 className="text-2xl font-bold text-gray-900">Analysis & Visualization</h2>
         <div className="flex gap-3 items-center">
           <select className="border rounded-lg px-3 py-2 text-sm" value={selectedId || ''} onChange={e => dispatch({ type: 'SELECT_DATASET', payload: Number(e.target.value) })}>
@@ -120,11 +120,11 @@ export default function Analysis() {
             <button className="px-3 py-1 border rounded hover:bg-gray-50" onClick={() => exportCSV('motility')}>WHO motility</button>
             <button className="px-3 py-1 border rounded hover:bg-gray-50" onClick={() => exportCSV('clusters')}>Cluster proportions</button>
           </div>
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid lg:grid-cols-2 gap-6">
             <TsneLandscape data={charts.tsne_landscape} />
             <ClusterProportions data={charts.cluster_proportions} />
           </div>
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid lg:grid-cols-2 gap-6">
             <MotilityBreakdown summary={results?.stats?.motilitySummary} />
             <Heatmap clusterProps={results?.clusterProps} title="Cluster Proportion Heatmap" />
           </div>
