@@ -5,7 +5,7 @@ export function linkDetections(detections, { gatePx, headPx, maxGap = 3 }) {
   let active = []
 
   detections.forEach((dets, f) => {
-    const pairs = []
+    const strict = [], loose = []
     active.forEach((t, ti) => {
       const pts = t.points
       const last = pts[pts.length - 1]
@@ -16,19 +16,25 @@ export function linkDetections(detections, { gatePx, headPx, maxGap = 3 }) {
       const vy = span ? (last.y - ref.y) / span : 0
       const px = last.x + vx * gap, py = last.y + vy * gap
       const reach = gatePx * gap
-      const predReach = pts.length < 4 ? reach : Math.min(reach, Math.max(0.6 * reach, 0.6 * headPx))
+      const predReach = Math.min(reach, Math.max(0.6 * reach, 0.6 * headPx))
       dets.forEach((d, di) => {
         const dLast = Math.hypot(d.x - last.x, d.y - last.y)
+        if (dLast > reach) return
         const dPred = Math.hypot(d.x - px, d.y - py)
-        if (dLast <= reach && dPred <= predReach) pairs.push([dPred, ti, di])
+        if (pts.length < 4 || dPred <= predReach) strict.push([dPred, ti, di])
+        else loose.push([dLast, ti, di])
       })
     })
-    pairs.sort((a, b) => a[0] - b[0])
     const usedT = new Set(), usedD = new Set()
-    for (const [, ti, di] of pairs) {
-      if (usedT.has(ti) || usedD.has(di)) continue
-      usedT.add(ti); usedD.add(di)
-      active[ti].points.push({ f, x: dets[di].x, y: dets[di].y })
+    // Fast heads zigzag, so the prediction overshoots at every turn. Whatever the
+    // prediction leaves unmatched is linked by reachable distance alone.
+    for (const pairs of [strict, loose]) {
+      pairs.sort((a, b) => a[0] - b[0])
+      for (const [, ti, di] of pairs) {
+        if (usedT.has(ti) || usedD.has(di)) continue
+        usedT.add(ti); usedD.add(di)
+        active[ti].points.push({ f, x: dets[di].x, y: dets[di].y })
+      }
     }
     active = active.filter(t => {
       if (f - t.points[t.points.length - 1].f < maxGap) return true

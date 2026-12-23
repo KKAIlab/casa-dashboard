@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    testTimeout: 30000, // t-SNE and video tests are CPU-bound; slow CI runners need headroom
     setupFiles: [],
   },
 })

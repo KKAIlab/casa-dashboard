@@ -59,6 +59,19 @@ describe('linking', () => {
   })
 })
 
+describe('linking fast zigzag swimmers', () => {
+  it('keeps one track through sharp reversals of the head', () => {
+    // 4-frame half-beats of 8 px/frame sideways: constant velocity overshoots at each turn.
+    let y = 50
+    const dets = Array.from({ length: 60 }, (_, f) => {
+      if (f) y += Math.floor((f - 1) / 4) % 2 ? -8 : 8
+      return [{ x: 20 + 2 * f, y }, { x: 200, y: 200 }]
+    })
+    const tracks = linkDetections(dets, { gatePx: 13, headPx: 9 })
+    expect(tracks.map(t => t.xs.length)).toEqual([60, 60])
+  })
+})
+
 describe('analyzeClip', () => {
   const cells = [swim(10, 25, 60, 1.5, 6), swim(15, 60, 35, 1, 5), still(40, 95), still(120, 100), still(80, 85)]
 

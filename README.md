@@ -120,19 +120,19 @@ node scripts/analyze_videos.mjs ./videos ./results --um-per-px 0.5 --tracks
 
 This writes `<video>_cells.csv` (load with *Upload Raw CASA CSV*), `summary.csv`, and with `--tracks` a JSON that the Motility Explorer can animate without the footage.
 
-**Method.** Heads are found per frame as head-sized blobs after a band-pass filter, linked between frames against a constant-velocity prediction (gaps up to 2 frames), and tracks under 0.5 s are dropped. VCL is the point-to-point path, VSL the first-to-last distance, VAP the moving-average path (window ≈ 1/6 s), ALH twice the mean peak deviation from the average path, BCF the crossings of it per second. A track is immotile when its RMS spread within 1 s is under 0.6 µm; its velocities are set to 0. Class percentages are weighted by time in view.
+**Method.** Heads are found per frame as head-sized blobs after a band-pass filter, linked between frames against a constant-velocity prediction, then by reachable distance for heads that turn sharply (gaps up to 2 frames), and tracks under 0.5 s are dropped. VCL is the point-to-point path, VSL the first-to-last distance, VAP the moving-average path (window ≈ 1/6 s), ALH twice the mean peak deviation from the average path, BCF the crossings of it per second. A track is immotile when its RMS spread within 1 s is under 0.6 µm; its velocities are set to 0. Class percentages are weighted by time in view.
 
 **Checked against expert annotations.** Head detection on three VISEM-Tracking videos (first 10 s, default settings, match = detected centre within the annotated box size, cells within 15 px of the edge not penalised):
 
 | Video | Precision | Recall | F1 |
 |---|---|---|---|
-| 11 | 0.74 | 0.89 | 0.81 |
-| 60 | 0.93 | 0.87 | 0.90 |
-| 82 | 0.87 | 0.91 | 0.89 |
+| 11 | 0.74 | 0.90 | 0.82 |
+| 60 | 0.93 | 0.88 | 0.90 |
+| 82 | 0.87 | 0.92 | 0.89 |
 
 The contrast default was chosen on these same videos, so expect somewhat lower scores on new recordings.
 
-**Limits.** Velocities have only been verified on synthetic clips, not against a commercial CASA system. Every velocity scales with the pixel size you enter. Motility % depends on the immotile cutoff when many cells twitch in place (video 60: 62% at 0.6 µm, at most 50% at 1.5 µm). Bright debris of head size counts as immotile cells. An immotile cell can briefly swap identity with one swimming over it. Research use only, not for diagnosis.
+**Limits.** Velocities have only been verified on synthetic clips, not against a commercial CASA system. Every velocity scales with the pixel size you enter. Motility % depends on the immotile cutoff when many cells twitch in place (video 60: 63% at 0.6 µm, at most 50% at 1.5 µm). Bright debris of head size counts as immotile cells. An immotile cell can briefly swap identity with one swimming over it. Research use only, not for diagnosis.
 
 ---
 
