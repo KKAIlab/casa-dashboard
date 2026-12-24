@@ -127,7 +127,7 @@ This writes `<video>_cells.csv` (load with *Upload Raw CASA CSV*), `summary.csv`
 | Video | Precision | Recall | F1 |
 |---|---|---|---|
 | 11 | 0.74 | 0.90 | 0.82 |
-| 60 | 0.93 | 0.88 | 0.90 |
+| 60 | 0.92 | 0.88 | 0.90 |
 | 82 | 0.87 | 0.92 | 0.89 |
 
 The contrast default was chosen on these same videos, so expect somewhat lower scores on new recordings.
