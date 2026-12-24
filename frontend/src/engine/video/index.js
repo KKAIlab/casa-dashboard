@@ -1,5 +1,5 @@
 import { createDetector, quantile } from './detect.js'
-import { linkDetections } from './track.js'
+import { linkDetections, stitchTracks } from './track.js'
 import { computeKinematics, positionSpread } from './kinematics.js'
 import { classifyWHO, isHyperactivated } from '../motility.js'
 import { CONFIG } from '../config.js'
@@ -52,7 +52,7 @@ export function analyzeClip(clip, options, onProgress) {
   }
 
   const gatePx = o.maxSpeed / o.fps / o.umPerPx + 0.15 * headPx
-  const linked = linkDetections(detections, { gatePx, headPx }).filter(t => t.xs.length >= minFrames)
+  const linked = stitchTracks(linkDetections(detections, { gatePx, headPx }), { fps: o.fps, headPx }).filter(t => t.xs.length >= minFrames)
 
   // Field drift: median displacement per frame over the slowest half of tracks,
   // which are dominated by immotile cells and debris carried by the fluid.

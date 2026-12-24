@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { analyzeClip, clipWarnings } from '../../src/engine/video/index.js'
 import { computeKinematics } from '../../src/engine/video/kinematics.js'
-import { linkDetections } from '../../src/engine/video/track.js'
+import { linkDetections, stitchTracks } from '../../src/engine/video/track.js'
 
 const W = 320, H = 240, FPS = 60, UM = 0.5
 
@@ -69,6 +69,29 @@ describe('linking fast zigzag swimmers', () => {
     })
     const tracks = linkDetections(dets, { gatePx: 13, headPx: 9 })
     expect(tracks.map(t => t.xs.length)).toEqual([60, 60])
+  })
+})
+
+describe('stitchTracks', () => {
+  const seg = (start, n, x0, y0, vx, vy = 0) => ({
+    start, xs: Array.from({ length: n }, (_, i) => x0 + vx * i), ys: Array.from({ length: n }, (_, i) => y0 + vy * i),
+  })
+  const opts = { fps: 50, headPx: 9 }
+  it('joins two fragments of one swimmer and fills the gap', () => {
+    const out = stitchTracks([seg(0, 40, 10, 50, 2), seg(42, 40, 100, 56, 2)], opts)
+    expect(out).toHaveLength(1)
+    expect(out[0].xs).toHaveLength(82)
+  })
+  it('does not join a swimmer to a still cell, or to one swimming the other way', () => {
+    expect(stitchTracks([seg(0, 40, 10, 50, 2), seg(41, 40, 90, 50, 0)], opts)).toHaveLength(2)
+    expect(stitchTracks([seg(0, 40, 10, 50, 2), seg(41, 40, 90, 50, -2)], opts)).toHaveLength(2)
+  })
+  it('does not join a still cell to one beating on the spot beside it', () => {
+    const beating = { start: 41, xs: Array.from({ length: 40 }, (_, i) => 10 + 0.3 * i), ys: Array.from({ length: 40 }, (_, i) => 50 + 9 * Math.sin(i)) }
+    expect(stitchTracks([seg(0, 40, 10, 50, 0), beating], opts)).toHaveLength(2)
+  })
+  it('does not join across a long gap', () => {
+    expect(stitchTracks([seg(0, 40, 10, 50, 2), seg(60, 40, 128, 50, 2)], opts)).toHaveLength(2)
   })
 })
 
